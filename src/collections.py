@@ -107,7 +107,7 @@ class Ingestor:
                 # Build the band parameters
                 band_parameters[band["name"]] = ByocCollectionBand(
                     source=band["source"],
-                    band_index=1,
+                    band_index=band["band_index"] if "band_index" in band else 1,
                     bit_depth=band["bit_depth"],
                     sample_format=band["sample_format"],
                     no_data=band["no_data"] if "no_data" in band else None,
@@ -207,7 +207,7 @@ class Ingestor:
         return tiff_files
 
     def build_byoc_tiles(
-        self, sensing_time_position: Dict[str, Any], band_position: Dict[str, Any]
+        self, sensing_time_position: Dict[str, Any] | str, band_position: Dict[str, Any]
     ) -> List[Tuple[str, datetime]]:
         """
         Build BYOC tile from file paths.
@@ -234,26 +234,30 @@ class Ingestor:
         """
         byoc_tiles = []
         for tile_path in self.file_list:
-            # Get the sensing time from the tile path
-            folder_name = tile_path.split("/")[sensing_time_position["path"]]
-            
-            # Handle empty or None delimiter for datetime extraction
-            if sensing_time_position["delimiter"] in ("", None):
-                # No delimiter, use the whole folder name
-                parts = [folder_name]
+            if isinstance(sensing_time_position, str):
+                datetime_str = sensing_time_position
+                datetime_obj = datetime.strptime(datetime_str, "%Y%m%d")
             else:
-                parts = folder_name.split(sensing_time_position["delimiter"])
-            
-            if isinstance(sensing_time_position["position"], int):
-                datetime_str = parts[sensing_time_position["position"]]
-            else:
-                datetime_str = "".join(
-                    [parts[i] for i in sensing_time_position["position"]]
+                # Get the sensing time from the tile path
+                folder_name = tile_path.split("/")[sensing_time_position["path"]]
+
+                # Handle empty or None delimiter for datetime extraction
+                if sensing_time_position["delimiter"] in ("", None):
+                    # No delimiter, use the whole folder name
+                    parts = [folder_name]
+                else:
+                    parts = folder_name.split(sensing_time_position["delimiter"])
+
+                if isinstance(sensing_time_position["position"], int):
+                    datetime_str = parts[sensing_time_position["position"]]
+                else:
+                    datetime_str = "".join(
+                        [parts[i] for i in sensing_time_position["position"]]
+                    )
+                datetime_obj = datetime.strptime(
+                    datetime_str, sensing_time_position["format"]
                 )
 
-            datetime_obj = datetime.strptime(
-                datetime_str, sensing_time_position["format"]
-            )
             file_name = tile_path.split("/")[band_position["path"]]
 
             # Split filename and extension to preserve .tiff
@@ -282,7 +286,7 @@ class Ingestor:
         return byoc_tiles
 
     def ingest_tiles_to_collection(
-        self, sensing_time_position: Dict[str, Any], band_position: Dict[str, Any]
+        self, sensing_time_position: Dict[str, Any] | str, band_position: Dict[str, Any]
     ) -> None:
         """
         Ingest tiles into the BYOC collection.
