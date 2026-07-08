@@ -1,3 +1,4 @@
+import requests
 from sentinelhub import SHConfig
 
 
@@ -14,3 +15,21 @@ class Configurator:
         config.sh_base_url = "https://sh.dataspace.copernicus.eu"
         config.sh_token_url = "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
         return config
+
+    def get_oauth_token(self) -> str:
+        """
+        Get an OAuth token from the CDSE identity service.
+
+        Returns:
+            str: OAuth access token for API requests
+        """
+        payload = {
+            "grant_type": "client_credentials",
+            "client_id": self.client_id,
+            "client_secret": self.client_secret,
+        }
+
+        response = requests.post(self.config.sh_token_url, data=payload)
+        response.raise_for_status()
+
+        return response.json()["access_token"]

@@ -48,13 +48,13 @@ def load_config():
 
 
 def create_zarr_collection(
-    config, collection_name, bucket_name, s3_path, crs="EPSG:4326"
+    configurator, collection_name, bucket_name, s3_path, crs="EPSG:4326"
 ):
     """
     Create a ZARR collection in CDSE.
 
     Args:
-        config: SHConfig object with authentication details
+        configurator: Configurator object with authentication details
         collection_name: Name for the new ZARR collection
         bucket_name: S3 bucket name containing the ZARR data
         s3_path: Path to the ZARR data within the bucket (e.g., "path-to-zarr.zarr/")
@@ -64,7 +64,7 @@ def create_zarr_collection(
         dict: The created collection information
     """
     # Get OAuth token
-    token = config.get_oauth_token()
+    token = configurator.get_oauth_token()
 
     # CDSE ZARR API endpoint
     zarr_api_url = "https://sh.dataspace.copernicus.eu/api/v1/zarr/collections"
@@ -113,18 +113,21 @@ def main():
     # Create configuration
     logger.info("Initializing Sentinel Hub configuration...")
     configurator = Configurator(CLIENT_ID, CLIENT_SECRET)
-    sh_config = configurator.config
 
     # Configure your ZARR collection parameters here
-    COLLECTION_NAME = "my-zarr-collection"  # Replace with your collection name
-    BUCKET_NAME = "your-bucket-name"  # Replace with your bucket name
-    S3_PATH = "path-to-zarr.zarr/"  # Replace with path to ZARR data
-    CRS = "EPSG:4326"  # Coordinate Reference System
+    COLLECTION_NAME = "CDS-ZARR"  # Replace with your collection name
+    BUCKET_NAME = "beltran-internal-test"  # Replace with your bucket name
+    S3_PATH = (
+        "BYOC_training/CDS/GPCPDAY_combined.zarr/"  # Replace with path to ZARR data
+    )
+    CRS = (
+        "https://www.opengis.net/def/crs/CRS_AUTH/1.3/84"  # Coordinate Reference System
+    )
 
     # Create the ZARR collection
     try:
         collection = create_zarr_collection(
-            sh_config,
+            configurator,
             collection_name=COLLECTION_NAME,
             bucket_name=BUCKET_NAME,
             s3_path=S3_PATH,
